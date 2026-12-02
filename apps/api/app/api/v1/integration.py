@@ -41,7 +41,6 @@ def _age_seconds(ts: str | None) -> int | None:
 
 
 def _table_probe(table: str, pk_col: str, ts_col: str) -> dict[str, Any]:
-    client = supabase_service.client
     result: dict[str, Any] = {
         "table": table,
         "reachable": False,
@@ -51,17 +50,18 @@ def _table_probe(table: str, pk_col: str, ts_col: str) -> dict[str, Any]:
         "error": None,
     }
     try:
+        client = supabase_service.client
         count_res = client.table(table).select(pk_col, count="exact", head=True).limit(1).execute()
-        result["reachable"] = True
         result["row_count"] = int(getattr(count_res, "count", 0) or 0)
 
         latest_res = client.table(table).select(ts_col).order(ts_col, desc=True).limit(1).execute()
         latest_value = (latest_res.data or [{}])[0].get(ts_col) if latest_res.data else None
         result["latest_timestamp"] = latest_value
         result["latest_age_seconds"] = _age_seconds(latest_value)
+        result["reachable"] = True
         return result
     except Exception as exc:
-        result["error"] = str(exc)
+        result["error"] = type(exc).__name__
         return result
 
 
@@ -89,9 +89,11 @@ async def transvec_pipeline_health():
     overlay_events_present = (
         (by_table.get("transvec_shipments", {}).get("row_count", 0) > 0)
         and (
-            by_table.get("transvec_alerts", {}).get("row_count", 0) > 0
-            or by_table.get("aegis_incidents", {}).get("row_count", 0) > 0
-            or by_table.get("anomaly_alerts", {}).get("row_count", 0) > 0
+            any(
+                by_table.get(table, {}).get("reachable")
+                and by_table.get(table, {}).get("row_count", 0) > 0
+                for table in ("transvec_alerts", "aegis_incidents", "anomaly_alerts")
+            )
         )
     )
 
