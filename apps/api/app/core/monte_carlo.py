@@ -74,7 +74,7 @@ class MonteCarloSimulator:
     def __init__(self, random_seed: int = 42, use_rust: bool = True):
         self.random_seed = random_seed
         self.use_rust = use_rust and _RUST_AVAILABLE
-        np.random.seed(random_seed)
+        self._rng = np.random.default_rng(random_seed)
         
         if self.use_rust:
             self._rust_simulator = RustMonteCarloSimulator(random_seed)
@@ -165,14 +165,14 @@ class MonteCarloSimulator:
                 
                 for machine in machines:
                     # Check for downtime
-                    is_down = np.random.random() < machine.downtime_prob
+                    is_down = self._rng.random() < machine.downtime_prob
                     
                     if is_down:
                         # Machine is down for repair
                         continue
                     
                     # Normal operation with efficiency variation
-                    efficiency = np.random.normal(
+                    efficiency = self._rng.normal(
                         machine.efficiency_mean,
                         machine.efficiency_std
                     )
@@ -182,7 +182,7 @@ class MonteCarloSimulator:
                     daily_output = machine.base_throughput * efficiency * 24
                     
                     # Add small daily variation
-                    daily_output *= np.random.normal(1.0, 0.02)
+                    daily_output *= self._rng.normal(1.0, 0.02)
                     
                     day_output += daily_output
                 
