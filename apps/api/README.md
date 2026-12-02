@@ -327,3 +327,8 @@ related = kg_engine.find_related_concepts("bearing_failure", depth=2)
 - [Architecture.md](../../Architecture.md) - Full system architecture
 - [AEGIS_INTEGRATION_GUIDE.md](../../AEGIS_INTEGRATION_GUIDE.md) - Aegis integration
 - [AEGIS_SAND_TO_PACKAGE.md](../../AEGIS_SAND_TO_PACKAGE.md) - Sand-to-Package coverage
+
+
+### Offline runtime proof
+
+From `apps/api`, install `requirements.txt` and run `python -m pytest -v tests/test_runtime_contract.py`. This checks the NumPy simulation and the real FastAPI integration diagnostics route with a fake Supabase transport, including partial probe failures. CI captures the dependency versions and JUnit results. It does not establish live Koyeb/Supabase connectivity, Rust acceleration, or actual manufacturing throughput. The Python dependencies are not fully locked yet. Check the workflow result before claiming a runtime pass.
